@@ -1755,7 +1755,7 @@
 
 <!-- the song plays on its own; no visible button. It is attached by JS
      right after first paint so its 2.4MB never delays the page. -->
-<audio id="siteSong" data-src="assets/a041-0ce685c4c180f673.m4a" preload="none" loop></audio>
+<audio id="siteSong" data-src="assets/song-aac.m4a" preload="none" loop></audio>
 
 <script>
 (function(){
@@ -2245,13 +2245,20 @@
   function decode(path){
     var name=path.split('/').pop();
     return fetchText('assets-b64/'+name+'.b64').catch(function(){
-      var parts=[],i=1;
-      function next(){
-        var u='assets-b64/'+name+'.part'+(i<10?'0':'')+i+'.b64';
-        return fetchText(u).then(function(t){parts.push(t);i++;return next();})
-          .catch(function(){return parts.join('');});
+      /* fetch split parts in parallel so the song is ready quickly */
+      var reqs=[];
+      for(var i=1;i<=8;i++){
+        (function(n){
+          reqs.push(fetchText('assets-b64/'+name+'.part'+(n<10?'0':'')+n+'.b64')
+            .then(function(t){return {n:n,t:t};})
+            .catch(function(){return null;}));
+        })(i);
       }
-      return next();
+      return Promise.all(reqs).then(function(res){
+        var parts=res.filter(Boolean).sort(function(a,b){return a.n-b.n;});
+        if(!parts.length)throw new Error(name);
+        return parts.map(function(x){return x.t;}).join('');
+      });
     }).then(function(b64){
       var bin=atob(b64.replace(/\s/g,'')),bytes=new Uint8Array(bin.length);
       for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
@@ -2356,34 +2363,35 @@
     var playing=!audio.paused&&!audio.ended;
     document.body.classList.toggle('song-on',playing);
     if(playing){
+      document.removeEventListener('pointerdown',firstGesture,true);
+      document.removeEventListener('touchend',firstGesture,true);
+      document.removeEventListener('click',firstGesture,true);
+      document.removeEventListener('keydown',firstGesture,true);
       setupBeat();
       if(beatLive&&!beatRaf)beatRaf=requestAnimationFrame(beatLoop);
     }else{
       beatVal=0;lastBeat=-1;writeBeat();
     }
   }
-  var songAttached=false;
-  function start(){
-    if(!songAttached){
-      songAttached=true;audio.fetchPriority='low';
-      var src=audio.getAttribute('data-src');
-      if(window.__assetUrl){
-        window.__assetUrl(src).then(function(u){
-          audio.src=u;
-          var p=audio.play();
-          if(p&&p.catch)p.catch(function(){sync();});
-        }).catch(function(){});
-        return;
-      }
-      audio.src=src;
-    }
+  var songAttached=false,userGestured=false,playWanted=false;
+  function tryPlay(){
+    if(!audio.src){playWanted=true;attachSong();return;}
     var p=audio.play();
-    if(p&&p.catch)p.catch(function(){
-      /* autoplay with sound was refused: the first press or key
-         anywhere on the page starts the song instead */
-      sync();
-    });
+    if(p&&p.catch)p.catch(function(){sync();});
   }
+  function attachSong(){
+    if(songAttached)return;songAttached=true;
+    var src=audio.getAttribute('data-src');
+    if(window.__assetUrl){
+      window.__assetUrl(src).then(function(u){
+        audio.src=u;audio.load();
+        if(playWanted||userGestured)tryPlay();
+      }).catch(function(){songAttached=false;});
+      return;
+    }
+    audio.src=src;
+  }
+  function start(){playWanted=true;attachSong();if(audio.src)tryPlay();}
   audio.addEventListener('playing',sync);
   audio.addEventListener('pause',sync);
   audio.addEventListener('error',function(){
@@ -2396,13 +2404,20 @@
      connections) and streams in progressively, so the first screen
      always wins the bandwidth and the song never holds up the page. */
   function firstGesture(e){
-    document.removeEventListener('pointerdown',firstGesture,true);
-    document.removeEventListener('keydown',firstGesture,true);
+    /* keep listening until the song is actually playing: the blob may
+       still be decoding when the first tap happens */
+    userGestured=true;
+    if(actx&&actx.state==='suspended')actx.resume();
     setupBeat();
     if(audio.paused)start();
   }
   document.addEventListener('pointerdown',firstGesture,true);
+  document.addEventListener('touchend',firstGesture,true);
+  document.addEventListener('click',firstGesture,true);
   document.addEventListener('keydown',firstGesture,true);
+  /* decode the song in the background right away (parallel parts) so
+     autoplay / the first tap can start it without waiting */
+  attachSong();
   sync();
   var songScheduled=false;
   function scheduleSong(){
