@@ -1106,54 +1106,54 @@
     animation-name:cardDealAlt;
   }
 
-  /* ===== song visuals: soft gold lights behind the cards, moving with
-     the song's real rhythm. JS feeds --beat / --beat-b (0..1) from a
-     precomputed envelope of assets/song.wav, so the audio itself is
-     never routed through WebAudio. Shows only while the song plays
-     (body.song-on), fades out gently when it stops, never blocks taps. */
+  /* ===== song visuals: soft lights behind the cards, moving with the
+     music. JS reads the song's own bass/mid/high energy (measured from
+     the file, sampled by playback time) and drives #musicLights behind
+     the cards (z 0, cards turn slightly translucent while the song
+     plays so the light glows through them). It is pointer-events:none,
+     appears only while the song is playing (body.song-on), and
+     stops/fades out the moment it ends or pauses — the site itself
+     keeps working exactly as before. ===== */
   :root{--beat:0;--beat-b:0}
   .beat-glow{
     position:fixed;inset:-12%;z-index:0;pointer-events:none;opacity:0;
     will-change:opacity,transform;contain:strict;
     background:
-      radial-gradient(46% 38% at 18% 12%,rgba(255,196,0,.34),transparent 70%),
-      radial-gradient(42% 36% at 84% 22%,rgba(255,170,0,.28),transparent 70%),
-      radial-gradient(52% 42% at 50% 96%,rgba(255,196,0,.30),transparent 72%);
-    transition:opacity .8s ease;
+      radial-gradient(46% 38% at 18% 12%,rgba(255,196,0,.20),transparent 70%),
+      radial-gradient(42% 36% at 84% 22%,rgba(255,170,0,.15),transparent 70%),
+      radial-gradient(52% 42% at 50% 96%,rgba(255,196,0,.18),transparent 72%);
+    transition:opacity .7s ease;
   }
-  body.song-on .beat-glow{opacity:.62;animation:glowPulse .96s ease-in-out infinite}
-  body.song-on.beat-live .beat-glow{
-    animation:none;opacity:calc(.38 + var(--beat)*.48);
-    transform:scale(calc(1 + var(--beat)*.035));
+  body.song-on .beat-glow{
+    opacity:calc(.18 + var(--beat)*.34);
+    transform:scale(calc(1 + var(--beat)*.05));
   }
-  @keyframes glowPulse{0%,100%{opacity:.42;transform:scale(1)}50%{opacity:.78;transform:scale(1.03)}}
-  /* equalizer light bars rising behind the cards, height follows the beat */
-  .music-lights{
-    position:fixed;left:0;right:0;bottom:0;height:min(52vh,430px);z-index:0;
-    pointer-events:none;opacity:0;contain:strict;
-    background:
-      repeating-linear-gradient(90deg,rgba(255,196,0,.42) 0 12px,transparent 12px 30px),
-      repeating-linear-gradient(90deg,transparent 0 15px,rgba(255,150,0,.30) 15px 23px,transparent 23px 46px);
-    background-size:100% 100%,100% 72%;
-    background-position:0 100%,0 100%;
-    background-repeat:no-repeat;
-    -webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.96) 0%,rgba(0,0,0,.72) 58%,transparent 98%);
-            mask-image:linear-gradient(to top,rgba(0,0,0,.96) 0%,rgba(0,0,0,.72) 58%,transparent 98%);
-    transform-origin:50% 100%;
-    transform:scaleY(calc(.42 + var(--beat)*.58));
-    filter:drop-shadow(0 0 12px rgba(255,180,0,.45));
-    transition:opacity .8s ease;
+  #musicLights{
+    position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;
+    transition:opacity .9s ease;
   }
-  body.song-on .music-lights{opacity:.58}
+  body.song-on #musicLights{opacity:1}
+  /* cards let the stage light glow through from behind while it plays */
+  body.song-on .hero{background:linear-gradient(160deg,rgba(18,12,6,.88),rgba(3,2,2,.93) 62%)}
+  body.song-on .stats,body.song-on .fact,body.song-on .timeline,
+  body.song-on .service,body.song-on .serie,body.song-on .work,
+  body.song-on .project,body.song-on .library,body.song-on .channel,
+  body.song-on .post,body.song-on .cert,body.song-on .field-detail{
+    background:linear-gradient(165deg,rgba(20,16,10,.87),rgba(13,10,7,.91));
+  }
+  body.song-on .project.featured{
+    background:linear-gradient(120deg,rgba(255,196,0,.13),rgba(13,10,7,.91) 55%);
+  }
+  body.song-on .lib-item{background:rgba(6,4,3,.89)}
+  body.song-on .about figure .frame{background:rgba(13,10,7,.91)}
   body.song-on .hero-logo{
     filter:drop-shadow(0 14px 26px rgba(0,0,0,.75))
-           drop-shadow(0 0 calc(10px + var(--beat)*20px) rgba(255,190,0,.40));
+           drop-shadow(0 0 calc(10px + var(--beat)*18px) rgba(255,190,0,.38));
   }
   /* phones: same gold glow around the logo, held steady so the beat
      never forces a repaint of the big logo image every frame */
   @media (max-width:860px){
-    body.song-on .hero-logo{filter:drop-shadow(0 0 14px rgba(255,190,0,.35))}
-    .music-lights{height:min(48vh,360px)}
+    body.song-on .hero-logo{filter:drop-shadow(0 0 12px rgba(255,190,0,.32))}
   }
   /* longer translated words still fit the small orbit hexagons */
   html[dir="ltr"] .orbit-hex{font-size:11px;line-height:1.25;padding:0 7px;overflow-wrap:anywhere}
@@ -1164,62 +1164,88 @@
     .stat.motion-in,.fact.motion-in,.cert.motion-in,.service.motion-in,
     .serie.motion-in,.project.motion-in,.post.motion-in,.channel.motion-in,
     body.song-on .beat-glow{animation:none}
-    .music-lights{display:none}
   }
 
-  /* ===== entry screen: one tap reveals the site and starts the song ===== */
-  body.entry-lock{overflow:hidden}
-  .entry-screen{
-    position:fixed;inset:0;z-index:9999;display:grid;place-items:center;
-    padding:24px;text-align:center;overflow:hidden;background:
-      radial-gradient(720px 460px at 50% 18%,rgba(255,196,0,.20),transparent 62%),
-      radial-gradient(560px 420px at 82% 88%,rgba(255,170,0,.10),transparent 65%),
+  /* ===== entry screen: one press opens the site and starts the song
+     (browsers only allow sound after a user gesture) ===== */
+  body.gate-open{overflow:hidden}
+  .gate{
+    position:fixed;inset:0;z-index:200;display:grid;place-items:center;
+    padding:24px 20px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    overflow-y:auto;text-align:center;cursor:pointer;
+    background:
+      radial-gradient(720px 460px at 50% -8%,rgba(255,196,0,.16),transparent 62%),
+      radial-gradient(560px 420px at 50% 112%,rgba(255,170,0,.10),transparent 65%),
+      var(--glyph),
       #020202;
-    opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease;
+    background-size:auto,auto,230px 230px,auto;
+    transition:opacity .5s ease,visibility .5s;
   }
-  .entry-screen.hide{opacity:0;visibility:hidden;pointer-events:none}
-  .entry-screen::before{content:"𓂀  ☥  𓆣  △  ☀  𓂀  ☥  𓆣";position:absolute;inset:0;display:grid;place-items:center;
-    font-size:clamp(54px,14vw,130px);letter-spacing:.35em;line-height:2.2;color:rgba(255,196,0,.055);
-    white-space:pre-wrap;pointer-events:none}
-  .entry-card{position:relative;z-index:1;max-width:640px;width:100%}
-  .entry-portrait{
-    width:min(74vw,340px,42vh);height:min(74vw,340px,42vh);margin:0 auto 24px;
-    display:block;border-radius:50%;object-fit:cover;background:#0a0703;
-    border:3px solid var(--gold);
-    box-shadow:0 0 0 7px rgba(255,196,0,.10),0 0 42px rgba(255,180,0,.48),0 22px 55px rgba(0,0,0,.75);
+  .gate.leaving{opacity:0;visibility:hidden;pointer-events:none}
+  .gate-card{display:flex;flex-direction:column;align-items:center;max-width:540px;margin:auto;transition:transform .5s ease}
+  .gate.leaving .gate-card{transform:scale(.96) translateY(10px)}
+  .gate-logo{
+    width:min(300px,68vw,42vh);height:min(300px,68vw,42vh);
+    width:min(300px,68vw,42svh);height:min(300px,68vw,42svh);
+    flex:none;border-radius:50%;object-fit:cover;display:block;
+    border:2px solid var(--gold);
+    box-shadow:0 0 0 6px rgba(255,196,0,.08),0 24px 60px rgba(0,0,0,.8),0 0 44px rgba(255,196,0,.35);
   }
-  .entry-name{
-    margin:0;font-family:"Archivo",sans-serif;font-style:italic;font-weight:800;
-    font-size:clamp(36px,9vw,58px);line-height:1.12;color:#fff;direction:ltr;
+  .gate-name{
+    font-family:"Archivo",sans-serif;font-style:italic;font-weight:800;direction:ltr;
+    font-size:clamp(27px,7vw,40px);line-height:1.2;color:#fff;margin:26px 0 4px;
   }
-  .entry-name .gold-word{color:var(--gold);text-shadow:0 0 20px rgba(255,196,0,.55)}
-  .entry-motto{margin:14px 0 30px;color:var(--gold);font-weight:700;font-size:clamp(18px,4.5vw,23px);text-shadow:0 0 16px rgba(255,196,0,.35)}
-  .entry-btn{
-    appearance:none;border:2px solid var(--gold);border-radius:999px;cursor:pointer;
-    min-width:min(520px,86vw);min-height:68px;padding:16px 34px;
-    background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#171002;
-    font:inherit;font-weight:800;font-size:21px;line-height:1.3;
-    box-shadow:0 14px 38px rgba(255,196,0,.28),inset 0 1px 0 rgba(255,255,255,.55);
-    transition:transform .15s ease,box-shadow .15s ease,filter .15s ease;
-    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  .gate-name .gold-word{color:var(--gold);text-shadow:0 0 18px rgba(255,196,0,.55)}
+  .gate-motto{color:var(--gold-bright);font-weight:700;font-size:16px;margin:0 0 30px}
+  .gate-enter{
+    display:inline-flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;
+    font-family:"Noto Kufi Arabic",sans-serif;font-weight:800;font-size:20px;color:#1a1200;
+    border:none;border-radius:999px;padding:17px 52px;min-height:62px;
+    background:linear-gradient(140deg,var(--gold-pale),var(--gold) 55%,#f5a800);
+    box-shadow:0 14px 40px rgba(255,196,0,.45),0 0 30px rgba(255,196,0,.30);
+    animation:gatePulse 1.8s ease-in-out infinite;
+    transition:transform .15s ease;
   }
-  .entry-btn:hover,.entry-btn:focus-visible{filter:brightness(1.06);transform:translateY(-1px);outline:none;box-shadow:0 18px 44px rgba(255,196,0,.38),0 0 0 4px rgba(255,196,0,.18)}
-  .entry-btn:active{transform:translateY(1px) scale(.99)}
-  @media (prefers-reduced-motion: reduce){.entry-screen,.entry-btn{transition:none}}
+  .gate-enter:hover{transform:translateY(-2px)}
+  .gate-enter:focus{outline:none}
+  .gate-enter:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .gate-enter:active{transform:scale(.98)}
+  .gate-enter svg{width:20px;height:20px;fill:#1a1200;flex:none}
+  @keyframes gatePulse{
+    0%,100%{box-shadow:0 14px 40px rgba(255,196,0,.45),0 0 0 0 rgba(255,196,0,.45)}
+    50%{box-shadow:0 14px 40px rgba(255,196,0,.55),0 0 0 16px rgba(255,196,0,0)}
+  }
+  @media (max-height:600px){
+    .gate-logo{width:min(300px,68vw,34vh);height:min(300px,68vw,34vh);
+      width:min(300px,68vw,34svh);height:min(300px,68vw,34svh)}
+    .gate-name{margin-top:14px}
+    .gate-motto{margin-bottom:18px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .gate,.gate-card{transition:none}
+    .gate-enter{animation:none}
+  }
 </style>
-<noscript><style>.entry-screen{display:none!important}</style></noscript>
+<noscript><style>.gate{display:none!important}body{overflow:auto!important}</style></noscript>
 </head>
-<body class="entry-lock">
+<body class="gate-open">
 
-<!-- entry screen: one tap reveals the site and starts the song with sound -->
-<div class="entry-screen" id="entryScreen" role="dialog" aria-modal="true" aria-labelledby="entryName">
-  <div class="entry-card">
-    <img class="entry-portrait" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-asset-src="assets/a004-8847fa9265142562.webp" alt="المهندس أحمد الشناوي" width="720" height="720" fetchpriority="high" decoding="async" />
-    <h1 class="entry-name notranslate" id="entryName" translate="no">Eng Ahmed<br><span class="gold-word">Elshenawy</span></h1>
-    <p class="entry-motto">أسعى لترك بصمة مؤثرة</p>
-    <button class="entry-btn" id="enterSiteBtn" type="button">ادخل الموقع</button>
+<!-- ===== شاشة الدخول: ضغطة واحدة تفتح الموقع وتشغّل الأغنية ===== -->
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="شاشة دخول الموقع">
+  <div class="gate-card">
+    <img class="gate-logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-asset-src="assets/a004-8847fa9265142562.webp" data-asset-srcset="assets/a003-0baaa1316d7977ae.webp 480w, assets/a004-8847fa9265142562.webp 720w" sizes="min(68vw,300px)" alt="البورتريه الدائري الذهبي للمهندس أحمد الشناوي" width="720" height="720" fetchpriority="high" decoding="async" />
+    <p class="gate-name notranslate" translate="no">Eng Ahmed <span class="gold-word">Elshenawy</span></p>
+    <p class="gate-motto">أسعى لترك بصمة مؤثرة</p>
+    <button class="gate-enter" id="gateEnter" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5Z"/></svg>
+      ادخل الموقع
+    </button>
   </div>
 </div>
+<noscript><style>.gate{display:none!important}body{overflow:auto!important}</style></noscript>
+<!-- the song preloads behind the entry screen so it starts the instant
+     the visitor presses enter; no visible player button -->
+<audio id="siteSong" src="assets/song.wav" preload="auto" loop playsinline></audio>
 
 <header>
   <div class="bar">
@@ -1259,9 +1285,9 @@
 </header>
 
 
-<!-- beat glow, shown while the site song plays -->
+<!-- soft stage lights behind the cards, while the song plays -->
 <div class="beat-glow" aria-hidden="true"></div>
-<div class="music-lights" aria-hidden="true"></div>
+<canvas id="musicLights" aria-hidden="true"></canvas>
 <div class="wrap">
 <main id="home">
 
@@ -1826,10 +1852,6 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<!-- the song plays on its own; no visible button. It is attached by JS
-     right after first paint so its 2.4MB never delays the page. -->
-<audio id="siteSong" src="assets/song.wav" preload="auto" loop playsinline></audio>
-
 <script>
 (function(){
   var toast=document.getElementById('toast'),toastTimer=null;
@@ -2374,138 +2396,209 @@
 </script>
 <script>
 (function(){
-  var audio=document.getElementById('siteSong');
-  var entryScreen=document.getElementById('entryScreen');
-  var enterBtn=document.getElementById('enterSiteBtn');
-  var entered=false;
-  function revealSite(){
-    if(entered)return;
-    entered=true;
-    document.body.classList.remove('entry-lock');
-    if(entryScreen){
-      entryScreen.classList.add('hide');
-      entryScreen.setAttribute('aria-hidden','true');
-      setTimeout(function(){if(entryScreen.parentNode)entryScreen.parentNode.removeChild(entryScreen);},650);
-    }
-  }
-  if(!audio){
-    if(enterBtn)enterBtn.addEventListener('click',revealSite);
-    return;
-  }
-  /* the song file plays exactly as supplied: original voice, full volume */
-  var reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var gate=document.getElementById('gate'),
+      enterBtn=document.getElementById('gateEnter'),
+      audio=document.getElementById('siteSong');
+  if(!gate||!audio)return;
 
-  /* ===== beat visuals: soft gold lights follow the song itself.
-     --beat / --beat-b come from a precomputed bass/mids envelope of
-     assets/song.wav (10 samples/sec, base36), read against the audio
-     clock. The audio is never routed through WebAudio, so playback
-     can never be silenced by the visuals. ===== */
-  var BEAT_BASS='000000000027ba765433333221100011222211111110000122222221112211111100001122222222211111111136754322333222222111234432223222211122212344333333332221100010000157411454355325couoihfcb96422344567656537jrnjihfdca8777akqkedcba9853455423444469ckpjfecagpmfhiggmrmhfdca97432222222223325hroihecb9877879iqlfedchoj734543475234678gle885237644557gmhccbbbaa989999889bbaaabjnf99888887788862001000000000000014gokeflpkgglpjdca9878gnjedddcb9744559egfeedddelpkfeb7555558bfmqkdcbbaa9866433555543325goibaa9fpmffgfgmqkfeedcba853333333332115iqmhfb523346aehmqlfddccba842111112334325hohbaaagokeffegmqlhgfffec930000000001226hokfea300000015hojedcccbb831000010000016ipjeedciqohhhijorkfecba97520000000001226gojdc8422223424gpjdccbba9620121000000026hohbbcbhqnhhiiimngba855555545786448jog9bkpjdc9533333bnmmmb49knb3221024419mnmm914gmc58hmc4433347gpmgggggfea5345bhjihhhgggmqmhgc634444556fnieeeddcc966642333223346goiccbagpmffgginrmhgggffd931233333234336hqnjid634335667hplhhgggffa30111001244324gojdddcirphhjllnmgcbbbbbb9899999989999bbaabba9899888889fieaabcccbaaaabaaaaabbbbbbaaaaa9aa999aaa9aaaaa9998889988789bissponmlkje76766435665555444333224444447gpmiihhgggc64554333334446gojddcchqqjiklmqtronnnmmni82356543345432345432333335766flc31111110000000013dlb23dlc34emmqplmlrpkpqoponnmlf6001ansrrqponmptsqqk921011123dpqmjghkkje61111100111102cnmiihglvvpopptwwsrrqonmmg61110000012322bquttm920011223cqspoonmmlg611111112bmkhinqlhihgluvoopptxxussrqponh6000000004b';
-  var BEAT_MID='00000000027962111127imc7ee743567aced95207e736325688414b94447cc55db34bfea6315dkmmlf87emkd9cjokecistmilqlehjhhihgiha56aegksqefomgghjkmmosrokgghmrsrokhc77biljgca843558iqm98nwqb29lneahpspkjptqnnlnqnikmgdinrmd47ig8dmmebggbacfmuobajpnllegpndce7229jf8bdfgiqundcglrldglpokmnnprqmkqutsoiedipontwqdcgghefmjb69bcheblne47ih99b99b5006ea8hje88gje57hjhgfjprqkfgkkfb87776ac634aje9ffa57gjjmnkgeefgdadghgelrqokfefggbemoi75cb68gopmmrrjddgfholjrrhcceefnuusmc77bkjhrrgirvtk79hiowxxvqnqvpecgpxsiddfg88fjmlntrrutrusmjecktywtutquyxrhcehieadilsvqsrmrpffeekh68hihghmqttttpihigedfhilnklortspmmoqrrsqgclpkdgjhjgciqlbbegfffcdf715fle6239cgotm99hjddpsoof9cffacqqdcfflm938ingdghgdeimndaorifltxwtrrod39hdciidcjgaerxvqicdc8clof8behgchoog867879a427bcfi83bmogemokb79cga46885afflg8a78bbafjb55bi948clh9gh608lrm825dkghgflg8979glnnmhdcglgflolb6cd77dknmkmlggghjnsnkssg99cdejnmpoe9djoiisrhflswpc8dfmuvuusrtwpfbempkgeeika7einlmsqqqoorrlf98grussuroutprofddbbadjikopsojlhbddbij76fgghhlpuxwtngghggffhikkgfhlsrqrpnlkkmonnfaglnmosxzzxsonmovsmrsptvvvstrolidenttvupkklggqtjfkigeeieiqqquyzzxtsuvtqnnpppmkifdbcgkppiglgbejnqollkddjmlotqospe66cgipuvsmhiorpigrpfirvvob8ffjqsrpoquwodbelolhgjola7dgmoruqprqoppic86dqvtstttwvrspgccfgc9dmqporrnqmfgfcfg89hhhhfhjkqutogfhhijgefijffhlnouxvsoswvqiggdejkhgotronnlggfehmookfefgmmilmnmiikjhiklmkebdmuurqplikhglqttojjnorrrqjfhiijigfdbfnpjfltsqqqokjijqttsoiggglnfa9cjnprniilmnoqqpsuppsuutpnjghjlkhiklnmjja454358741000000000000000039';
-  var beatRaf=0,beatFrame=0,beatVal=0,beatValB=0,lastBeat=-1,lastBeatB=-1,
-      glowEl=document.querySelector('.beat-glow'),
-      lightsEl=document.querySelector('.music-lights'),
-      logoEl=document.querySelector('.hero-logo');
-  function envAt(str,t){
-    var pos=t*10,i=Math.floor(pos),f=pos-i;
-    if(i>=str.length-1)return parseInt(str.charAt(str.length-1),36)/35;
-    var a=parseInt(str.charAt(i),36)/35,b=parseInt(str.charAt(i+1),36)/35;
-    return a+(b-a)*f;
+  /* Soft lights behind the cards, moving with the music.
+     The audio is deliberately NOT routed through an AudioContext
+     analyser: on some phones a suspended context silences the song
+     even while it reports as playing. Instead the song file was
+     measured once (bass/mid/high energy every 50ms, packed below)
+     and playback time samples it, so the show follows the real
+     music with zero risk to the sound. When the song ends or
+     pauses, the lights fade and the site carries on exactly as
+     before. */
+  var BANDS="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",ALPHA="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  var bandData=null,bandFrames=0;
+  function decodeBands(){
+    if(bandData)return;
+    bandFrames=Math.floor(BANDS.length/3);
+    bandData=new Float32Array(bandFrames*3);
+    for(var i=0;i<bandData.length;i++)bandData[i]=ALPHA.indexOf(BANDS.charAt(i))/63;
   }
-  function writeBeat(){
-    if(Math.abs(beatVal-lastBeat)>=.01){
-      lastBeat=beatVal;var v=beatVal.toFixed(3);
-      if(glowEl)glowEl.style.setProperty('--beat',v);
-      if(lightsEl)lightsEl.style.setProperty('--beat',v);
-      if(logoEl)logoEl.style.setProperty('--beat',v);
-    }
-    if(Math.abs(beatValB-lastBeatB)>=.01){
-      lastBeatB=beatValB;
-      if(glowEl)glowEl.style.setProperty('--beat-b',beatValB.toFixed(3));
-    }
+  function bandAt(t,band){
+    if(!bandFrames)return 0;
+    var f=t/0.05,i=Math.floor(f),frac=f-i;
+    if(i<0){i=0;frac=0}
+    if(i>=bandFrames-1)return bandData[(bandFrames-1)*3+band];
+    var a=bandData[i*3+band],b=bandData[(i+1)*3+band];
+    return a+(b-a)*frac;
   }
-  function beatLoop(){
-    if(audio.paused||audio.ended){beatRaf=0;return;}
-    beatRaf=requestAnimationFrame(beatLoop);
-    if(++beatFrame%2)return; /* ~30fps is plenty for soft lights */
-    var t=audio.currentTime||0;
-    var target=envAt(BEAT_BASS,t),targetB=envAt(BEAT_MID,t);
-    beatVal+=(target-beatVal)*(target>beatVal?.55:.16);
-    beatValB+=(targetB-beatValB)*(targetB>beatValB?.5:.16);
-    writeBeat();
+
+  var lightsCv=document.getElementById('musicLights'),
+      reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var lctx=lightsCv&&lightsCv.getContext('2d');
+  var W=0,H=0,running=false,rafId=0,clearTimer=0,lastNow=0;
+  var sBass=0,sMid=0,sHigh=0,pulse=0,prevBass=0,lastBeatVar=-1;
+  var sprites=[],sparks=[];
+
+  function makeSprite(r,g,b){
+    var c=document.createElement('canvas');c.width=c.height=256;
+    var x=c.getContext('2d'),gr=x.createRadialGradient(128,128,0,128,128,128);
+    gr.addColorStop(0,'rgba('+r+','+g+','+b+',.85)');
+    gr.addColorStop(.35,'rgba('+r+','+g+','+b+',.38)');
+    gr.addColorStop(1,'rgba('+r+','+g+','+b+',0)');
+    x.fillStyle=gr;x.fillRect(0,0,256,256);
+    return c;
+  }
+  var ORBS=[
+    {x:.10,y:.10,r:.46,band:0,s:0,ph:0.0,sp:.11},
+    {x:.90,y:.16,r:.42,band:1,s:1,ph:1.7,sp:.09},
+    {x:.50,y:1.02,r:.58,band:0,s:0,ph:3.1,sp:.07},
+    {x:.06,y:.62,r:.38,band:2,s:2,ph:2.2,sp:.13},
+    {x:.95,y:.70,r:.40,band:0,s:1,ph:4.4,sp:.10},
+    {x:.50,y:.38,r:.34,band:1,s:2,ph:5.3,sp:.08}
+  ];
+  function resizeShow(){
+    var dpr=Math.min(window.devicePixelRatio||1,1.5);
+    W=window.innerWidth;H=window.innerHeight;
+    [lightsCv].forEach(function(cv){
+      if(!cv)return;
+      cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+      cv.style.width=W+'px';cv.style.height=H+'px';
+    });
+    if(lctx)lctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize',function(){if(running)resizeShow()});
+
+  function drawLights(t){
+    if(!lctx)return;
+    lctx.clearRect(0,0,W,H);
+    lctx.globalCompositeOperation='lighter';
+    var vals=[sBass,sMid,sHigh],base=Math.max(W,H),i,o,v,r,x,y;
+    for(i=0;i<ORBS.length;i++){
+      o=ORBS[i];v=vals[o.band];
+      x=(o.x+Math.sin(t*o.sp+o.ph)*.045)*W;
+      y=(o.y+Math.cos(t*o.sp*.83+o.ph)*.05)*H;
+      r=o.r*base*(.72+v*.55);
+      lctx.globalAlpha=.08+v*.30;
+      lctx.drawImage(sprites[o.s],x-r,y-r,r*2,r*2);
+    }
+    /* sweeping beams from the top corners, brighter on the mids */
+    var beams=[[.04,1],[.96,-1],[.5,1]];
+    for(i=0;i<beams.length;i++){
+      var bx=beams[i][0]*W,dir=beams[i][1];
+      var ang=dir*(.42+Math.sin(t*.45+i*2.1)*.30);
+      var len=H*1.05,wid=W*(.10+sMid*.10);
+      lctx.save();lctx.translate(bx,-10);lctx.rotate(ang);
+      var gr=lctx.createLinearGradient(0,0,0,len);
+      gr.addColorStop(0,'rgba(255,216,61,'+(.07+sMid*.15)+')');
+      gr.addColorStop(1,'rgba(255,170,0,0)');
+      lctx.fillStyle=gr;lctx.beginPath();
+      lctx.moveTo(0,0);lctx.lineTo(-wid,len);lctx.lineTo(wid,len);
+      lctx.closePath();lctx.fill();lctx.restore();
+    }
+    /* equaliser bars along the bottom edge, sampled off the song */
+    var n=Math.max(16,Math.min(40,Math.round(W/38))),bw=W/n,ct=audio.currentTime;
+    for(i=0;i<n;i++){
+      var bv=bandAt(ct-i*.035,i%3)*.75+vals[i%3]*.45;
+      var bh=(.06+bv)*H*.20;
+      lctx.globalAlpha=.09+bv*.20;
+      lctx.fillStyle=i%3===1?'#ffb300':'#ffc400';
+      lctx.fillRect(i*bw+bw*.22,H-bh,bw*.56,bh);
+    }
+    /* sparkles kicked up by strong beats */
+    if(pulse>.72&&sparks.length<70&&Math.random()<.7){
+      sparks.push({x:Math.random()*W,y:H*.55+Math.random()*H*.45,
+        vx:(Math.random()-.5)*24,vy:-(26+Math.random()*46),
+        life:1,r:1.4+Math.random()*2.6});
+    }
+    for(i=sparks.length-1;i>=0;i--){
+      var s=sparks[i];s.life-=.012;s.x+=s.vx*.016;s.y+=s.vy*.016;
+      if(s.life<=0){sparks.splice(i,1);continue}
+      lctx.globalAlpha=s.life*(.20+sHigh*.35);
+      lctx.fillStyle='#ffe98a';
+      lctx.beginPath();lctx.arc(s.x,s.y,s.r,0,6.2832);lctx.fill();
+    }
+    lctx.globalAlpha=1;lctx.globalCompositeOperation='source-over';
+  }
+
+  function frame(now){
+    if(!running)return;
+    rafId=requestAnimationFrame(frame);
+    var dt=Math.min(.05,(now-lastNow)/1000||.016);lastNow=now;
+    var t=audio.currentTime;
+    var rb=bandAt(t,0),rm=bandAt(t,1),rh=bandAt(t,2);
+    sBass+=(rb-sBass)*(rb>sBass?.6:.14);
+    sMid+=(rm-sMid)*(rm>sMid?.45:.12);
+    sHigh+=(rh-sHigh)*(rh>sHigh?.55:.16);
+    pulse*=Math.exp(-dt*5.2);
+    var onset=rb-prevBass;prevBass=rb;
+    if(onset>.10)pulse=Math.min(1,pulse+onset*2.4);
+    pulse=Math.max(pulse,sBass*.5);
+    if(Math.abs(sBass-lastBeatVar)>.012){
+      lastBeatVar=sBass;
+      document.documentElement.style.setProperty('--beat',sBass.toFixed(3));
+    }
+    drawLights(now/1000);
+  }
+  function startShow(){
+    if(reduced||!lctx||running)return;
+    decodeBands();
+    if(!sprites.length)sprites=[makeSprite(255,196,0),makeSprite(255,140,0),makeSprite(255,233,170)];
+    clearTimeout(clearTimer);
+    resizeShow();
+    running=true;lastNow=performance.now();
+    rafId=requestAnimationFrame(frame);
+  }
+  function stopShow(){
+    /* music over: the lights fade out (CSS), then the canvas clears
+       — the page works on as usual */
+    running=false;cancelAnimationFrame(rafId);
+    document.documentElement.style.setProperty('--beat','0');
+    lastBeatVar=-1;sBass=sMid=sHigh=pulse=prevBass=0;sparks=[];
+    clearTimeout(clearTimer);
+    clearTimer=setTimeout(function(){
+      if(running)return;
+      if(lctx)lctx.clearRect(0,0,W,H);
+    },800);
   }
   function sync(){
-    var playing=!audio.paused&&!audio.ended&&!audio.muted;
-    document.body.classList.toggle('song-on',playing);
-    document.body.classList.toggle('beat-live',playing&&!reducedMotion);
-    if(playing){
-      stopGestureListeners();
-      if(!reducedMotion&&!beatRaf)beatRaf=requestAnimationFrame(beatLoop);
-    }else{
-      /* lights fade out gently via the CSS opacity transition */
-      beatVal=0;beatValB=0;lastBeat=-1;lastBeatB=-1;writeBeat();
-    }
+    var on=!audio.paused&&!audio.ended;
+    document.body.classList.toggle('song-on',on);
+    if(on)startShow();else stopShow();
   }
-  var songAttached=false,userGestured=false,playWanted=false;
-  function tryPlay(){
-    if(!audio.src){playWanted=true;attachSong();return;}
-    audio.volume=1;
-    if(userGestured){
-      audio.muted=false;
-      var p=audio.play();
-      if(p&&p.catch)p.catch(function(){sync();});
-    }else{
-      audio.muted=false;
-      var p2=audio.play();
-      if(p2&&p2.catch)p2.catch(function(){
-        /* autoplay with sound blocked: play muted so the first tap only has to unmute */
-        audio.muted=true;
-        var p3=audio.play();
-        if(p3&&p3.catch)p3.catch(function(){sync();});
-      });
-    }
-  }
-  function attachSong(){songAttached=true;}
-  function start(){playWanted=true;attachSong();if(audio.src)tryPlay();}
   audio.addEventListener('playing',sync);
   audio.addEventListener('pause',sync);
   audio.addEventListener('ended',sync);
   audio.addEventListener('error',function(){
     document.body.classList.remove('song-on');
+    stopShow();
   });
-  /* One tap on the entry button reveals the site and starts the song
-     immediately at full volume. The site is revealed even if audio
-     playback fails for any reason. */
-  var retryTimer=0,retryCount=0;
-  function retryUntilPlaying(){
-    if(retryTimer||!audio.paused&&!audio.muted)return;
-    retryTimer=setInterval(function(){
-      if(!audio.paused&&!audio.muted){clearInterval(retryTimer);retryTimer=0;return;}
-      if(++retryCount>20){clearInterval(retryTimer);retryTimer=0;return;}
-      if(audio.src)tryPlay();
-    },500);
-  }
-  function stopGestureListeners(){
-    if(retryTimer){clearInterval(retryTimer);retryTimer=0;}
-  }
-  function enterSite(){
-    userGestured=true;
-    audio.volume=1;
+
+  function playSong(){
     audio.muted=false;
-    try{
-      var p=audio.play();
-      if(p&&p.catch)p.catch(function(){retryUntilPlaying();});
-    }catch(e){retryUntilPlaying();}
-    revealSite();
-    retryUntilPlaying();
+    audio.volume=1;
+    var p=audio.play();
+    if(p&&p.catch)p.catch(function(){
+      /* refused despite the press: retry once on the next press/key */
+      var retry=function(){
+        document.removeEventListener('pointerdown',retry,true);
+        document.removeEventListener('keydown',retry,true);
+        if(audio.paused)playSong();
+      };
+      document.addEventListener('pointerdown',retry,true);
+      document.addEventListener('keydown',retry,true);
+    });
   }
-  if(enterBtn){
-    enterBtn.addEventListener('click',enterSite);
-    try{enterBtn.focus({preventScroll:true});}catch(e){enterBtn.focus();}
-  }else{
-    revealSite();
+
+  var entered=false;
+  function enter(){
+    if(entered)return;
+    entered=true;
+    /* start the song synchronously inside the press itself: this is
+       the user gesture browsers require for sound */
+    playSong();
+    gate.classList.add('leaving');
+    document.body.classList.remove('gate-open');
+    setTimeout(function(){if(gate.parentNode)gate.parentNode.removeChild(gate)},600);
   }
-  sync();
+
+  /* pressing anywhere on the entry screen enters with the song */
+  gate.addEventListener('click',function(){enter()});
+  try{enterBtn.focus({preventScroll:true})}catch(e){enterBtn.focus()}
 })();
 </script>
 </body>
