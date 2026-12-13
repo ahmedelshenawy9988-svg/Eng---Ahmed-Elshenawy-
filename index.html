@@ -1106,35 +1106,49 @@
     animation-name:cardDealAlt;
   }
 
-  /* ===== song visuals: gold glow moving with the beat.
-     JS feeds --beat / --beat-b (0..1) from the song's real bass/mids via
-     an analyser once it can run (.beat-live); until then a CSS pulse at a
-     steady tempo carries the motion. It shows only while the song is
-     playing (body.song-on) and never blocks taps. ===== */
+  /* ===== song visuals: soft gold lights behind the cards, moving with
+     the song's real rhythm. JS feeds --beat / --beat-b (0..1) from a
+     precomputed envelope of assets/song.wav, so the audio itself is
+     never routed through WebAudio. Shows only while the song plays
+     (body.song-on), fades out gently when it stops, never blocks taps. */
   :root{--beat:0;--beat-b:0}
   .beat-glow{
     position:fixed;inset:-12%;z-index:0;pointer-events:none;opacity:0;
     will-change:opacity,transform;contain:strict;
     background:
-      radial-gradient(46% 38% at 18% 12%,rgba(255,196,0,.34),transparent 70%),
-      radial-gradient(42% 36% at 84% 22%,rgba(255,170,0,.26),transparent 70%),
-      radial-gradient(52% 42% at 50% 96%,rgba(255,196,0,.30),transparent 72%);
-    transition:opacity .7s ease;
+      radial-gradient(46% 38% at 18% 12%,rgba(255,196,0,.16),transparent 70%),
+      radial-gradient(42% 36% at 84% 22%,rgba(255,170,0,.12),transparent 70%),
+      radial-gradient(52% 42% at 50% 96%,rgba(255,196,0,.14),transparent 72%);
+    transition:opacity .8s ease;
   }
-  body.song-on .beat-glow{opacity:.55;animation:glowPulse .96s ease-in-out infinite}
+  body.song-on .beat-glow{opacity:.32;animation:glowPulse .96s ease-in-out infinite}
   body.song-on.beat-live .beat-glow{
-    animation:none;opacity:calc(.22 + var(--beat)*.62);
-    transform:scale(calc(1 + var(--beat)*.05));
+    animation:none;opacity:calc(.10 + var(--beat)*.30);
+    transform:scale(calc(1 + var(--beat)*.035));
   }
-  @keyframes glowPulse{0%,100%{opacity:.34;transform:scale(1)}50%{opacity:.72;transform:scale(1.045)}}
+  @keyframes glowPulse{0%,100%{opacity:.18;transform:scale(1)}50%{opacity:.38;transform:scale(1.03)}}
+  /* equalizer light bars rising behind the cards, height follows the beat */
+  .music-lights{
+    position:fixed;left:0;right:0;bottom:0;height:150px;z-index:0;
+    pointer-events:none;opacity:0;contain:strict;
+    background:repeating-linear-gradient(90deg,
+      rgba(255,196,0,.20) 0 10px,transparent 10px 26px);
+    -webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.85),transparent 92%);
+            mask-image:linear-gradient(to top,rgba(0,0,0,.85),transparent 92%);
+    transform-origin:50% 100%;
+    transform:scaleY(calc(.35 + var(--beat)*.65));
+    transition:opacity .8s ease;
+  }
+  body.song-on .music-lights{opacity:.20}
   body.song-on .hero-logo{
     filter:drop-shadow(0 14px 26px rgba(0,0,0,.75))
-           drop-shadow(0 0 calc(14px + var(--beat)*30px) rgba(255,190,0,.55));
+           drop-shadow(0 0 calc(10px + var(--beat)*20px) rgba(255,190,0,.40));
   }
   /* phones: same gold glow around the logo, held steady so the beat
      never forces a repaint of the big logo image every frame */
   @media (max-width:860px){
-    body.song-on .hero-logo{filter:drop-shadow(0 0 18px rgba(255,190,0,.45))}
+    body.song-on .hero-logo{filter:drop-shadow(0 0 14px rgba(255,190,0,.35))}
+    .music-lights{height:110px}
   }
   /* longer translated words still fit the small orbit hexagons */
   html[dir="ltr"] .orbit-hex{font-size:11px;line-height:1.25;padding:0 7px;overflow-wrap:anywhere}
@@ -1145,6 +1159,7 @@
     .stat.motion-in,.fact.motion-in,.cert.motion-in,.service.motion-in,
     .serie.motion-in,.project.motion-in,.post.motion-in,.channel.motion-in,
     body.song-on .beat-glow{animation:none}
+    .music-lights{display:none}
   }
 
   /* ===== entry screen: one tap reveals the site and starts the song ===== */
@@ -1240,6 +1255,7 @@
 
 <!-- beat glow, shown while the site song plays -->
 <div class="beat-glow" aria-hidden="true"></div>
+<div class="music-lights" aria-hidden="true"></div>
 <div class="wrap">
 <main id="home">
 
@@ -2373,45 +2389,55 @@
   /* the song file plays exactly as supplied: original voice, full volume */
   var reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ===== beat visuals: the gold glow follows the song itself.
-     An analyser reads the bass/mids and feeds --beat/--beat-b to CSS.
-     It is wired only once its AudioContext can actually run, so routing
-     the song through it can never silence an autoplayed start; until
-     then the CSS pulse carries the motion. ===== */
-  var actx=null,analyser=null,beatLive=false,beatRaf=0,
-      beatVal=0,freqData=null,beatFrame=0,lastBeat=-1,
+  /* ===== beat visuals: soft gold lights follow the song itself.
+     --beat / --beat-b come from a precomputed bass/mids envelope of
+     assets/song.wav (10 samples/sec, base36), read against the audio
+     clock. The audio is never routed through WebAudio, so playback
+     can never be silenced by the visuals. ===== */
+  var BEAT_BASS='000000000027ba765433333221100011222211111110000122222221112211111100001122222222211111111136754322333222222111234432223222211122212344333333332221100010000157411454355325couoihfcb96422344567656537jrnjihfdca8777akqkedcba9853455423444469ckpjfecagpmfhiggmrmhfdca97432222222223325hroihecb9877879iqlfedchoj734543475234678gle885237644557gmhccbbbaa989999889bbaaabjnf99888887788862001000000000000014gokeflpkgglpjdca9878gnjedddcb9744559egfeedddelpkfeb7555558bfmqkdcbbaa9866433555543325goibaa9fpmffgfgmqkfeedcba853333333332115iqmhfb523346aehmqlfddccba842111112334325hohbaaagokeffegmqlhgfffec930000000001226hokfea300000015hojedcccbb831000010000016ipjeedciqohhhijorkfecba97520000000001226gojdc8422223424gpjdccbba9620121000000026hohbbcbhqnhhiiimngba855555545786448jog9bkpjdc9533333bnmmmb49knb3221024419mnmm914gmc58hmc4433347gpmgggggfea5345bhjihhhgggmqmhgc634444556fnieeeddcc966642333223346goiccbagpmffgginrmhgggffd931233333234336hqnjid634335667hplhhgggffa30111001244324gojdddcirphhjllnmgcbbbbbb9899999989999bbaabba9899888889fieaabcccbaaaabaaaaabbbbbbaaaaa9aa999aaa9aaaaa9998889988789bissponmlkje76766435665555444333224444447gpmiihhgggc64554333334446gojddcchqqjiklmqtronnnmmni82356543345432345432333335766flc31111110000000013dlb23dlc34emmqplmlrpkpqoponnmlf6001ansrrqponmptsqqk921011123dpqmjghkkje61111100111102cnmiihglvvpopptwwsrrqonmmg61110000012322bquttm920011223cqspoonmmlg611111112bmkhinqlhihgluvoopptxxussrqponh6000000004b';
+  var BEAT_MID='00000000027962111127imc7ee743567aced95207e736325688414b94447cc55db34bfea6315dkmmlf87emkd9cjokecistmilqlehjhhihgiha56aegksqefomgghjkmmosrokgghmrsrokhc77biljgca843558iqm98nwqb29lneahpspkjptqnnlnqnikmgdinrmd47ig8dmmebggbacfmuobajpnllegpndce7229jf8bdfgiqundcglrldglpokmnnprqmkqutsoiedipontwqdcgghefmjb69bcheblne47ih99b99b5006ea8hje88gje57hjhgfjprqkfgkkfb87776ac634aje9ffa57gjjmnkgeefgdadghgelrqokfefggbemoi75cb68gopmmrrjddgfholjrrhcceefnuusmc77bkjhrrgirvtk79hiowxxvqnqvpecgpxsiddfg88fjmlntrrutrusmjecktywtutquyxrhcehieadilsvqsrmrpffeekh68hihghmqttttpihigedfhilnklortspmmoqrrsqgclpkdgjhjgciqlbbegfffcdf715fle6239cgotm99hjddpsoof9cffacqqdcfflm938ingdghgdeimndaorifltxwtrrod39hdciidcjgaerxvqicdc8clof8behgchoog867879a427bcfi83bmogemokb79cga46885afflg8a78bbafjb55bi948clh9gh608lrm825dkghgflg8979glnnmhdcglgflolb6cd77dknmkmlggghjnsnkssg99cdejnmpoe9djoiisrhflswpc8dfmuvuusrtwpfbempkgeeika7einlmsqqqoorrlf98grussuroutprofddbbadjikopsojlhbddbij76fgghhlpuxwtngghggffhikkgfhlsrqrpnlkkmonnfaglnmosxzzxsonmovsmrsptvvvstrolidenttvupkklggqtjfkigeeieiqqquyzzxtsuvtqnnpppmkifdbcgkppiglgbejnqollkddjmlotqospe66cgipuvsmhiorpigrpfirvvob8ffjqsrpoquwodbelolhgjola7dgmoruqprqoppic86dqvtstttwvrspgccfgc9dmqporrnqmfgfcfg89hhhhfhjkqutogfhhijgefijffhlnouxvsoswvqiggdejkhgotronnlggfehmookfefgmmilmnmiikjhiklmkebdmuurqplikhglqttojjnorrrqjfhiijigfdbfnpjfltsqqqokjijqttsoiggglnfa9cjnprniilmnoqqpsuppsuutpnjghjlkhiklnmjja454358741000000000000000039';
+  var beatRaf=0,beatFrame=0,beatVal=0,beatValB=0,lastBeat=-1,lastBeatB=-1,
       glowEl=document.querySelector('.beat-glow'),
+      lightsEl=document.querySelector('.music-lights'),
       logoEl=document.querySelector('.hero-logo');
-  function clamp01(v){return v<0?0:v>1?1:v}
+  function envAt(str,t){
+    var pos=t*10,i=Math.floor(pos),f=pos-i;
+    if(i>=str.length-1)return parseInt(str.charAt(str.length-1),36)/35;
+    var a=parseInt(str.charAt(i),36)/35,b=parseInt(str.charAt(i+1),36)/35;
+    return a+(b-a)*f;
+  }
   function writeBeat(){
-    if(Math.abs(beatVal-lastBeat)<.01)return;
-    lastBeat=beatVal;
-    var v=beatVal.toFixed(3);
-    if(glowEl)glowEl.style.setProperty('--beat',v);
-    if(logoEl)logoEl.style.setProperty('--beat',v);
+    if(Math.abs(beatVal-lastBeat)>=.01){
+      lastBeat=beatVal;var v=beatVal.toFixed(3);
+      if(glowEl)glowEl.style.setProperty('--beat',v);
+      if(lightsEl)lightsEl.style.setProperty('--beat',v);
+      if(logoEl)logoEl.style.setProperty('--beat',v);
+    }
+    if(Math.abs(beatValB-lastBeatB)>=.01){
+      lastBeatB=beatValB;
+      if(glowEl)glowEl.style.setProperty('--beat-b',beatValB.toFixed(3));
+    }
   }
   function beatLoop(){
-    if(audio.paused){beatRaf=0;return;}
+    if(audio.paused||audio.ended){beatRaf=0;return;}
     beatRaf=requestAnimationFrame(beatLoop);
-    if(++beatFrame%2)return; /* ~30fps is plenty for a glow */
-    analyser.getByteFrequencyData(freqData);
-    var bass=0,i;
-    for(i=1;i<=8;i++)bass+=freqData[i];
-    var target=clamp01((bass/8/255-.22)*1.9);
+    if(++beatFrame%2)return; /* ~30fps is plenty for soft lights */
+    var t=audio.currentTime||0;
+    var target=envAt(BEAT_BASS,t),targetB=envAt(BEAT_MID,t);
     beatVal+=(target-beatVal)*(target>beatVal?.55:.16);
+    beatValB+=(targetB-beatValB)*(targetB>beatValB?.5:.16);
     writeBeat();
   }
-  function setupBeat(){/* no WebAudio routing: it can silence playback on some phones; CSS pulse carries the glow */}
-
   function sync(){
     var playing=!audio.paused&&!audio.ended&&!audio.muted;
     document.body.classList.toggle('song-on',playing);
+    document.body.classList.toggle('beat-live',playing&&!reducedMotion);
     if(playing){
       stopGestureListeners();
-      setupBeat();
-      if(beatLive&&!beatRaf)beatRaf=requestAnimationFrame(beatLoop);
+      if(!reducedMotion&&!beatRaf)beatRaf=requestAnimationFrame(beatLoop);
     }else{
-      beatVal=0;lastBeat=-1;writeBeat();
+      /* lights fade out gently via the CSS opacity transition */
+      beatVal=0;beatValB=0;lastBeat=-1;lastBeatB=-1;writeBeat();
     }
   }
   var songAttached=false,userGestured=false,playWanted=false;
@@ -2437,6 +2463,7 @@
   function start(){playWanted=true;attachSong();if(audio.src)tryPlay();}
   audio.addEventListener('playing',sync);
   audio.addEventListener('pause',sync);
+  audio.addEventListener('ended',sync);
   audio.addEventListener('error',function(){
     document.body.classList.remove('song-on');
   });
