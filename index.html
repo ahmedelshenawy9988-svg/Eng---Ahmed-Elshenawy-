@@ -1007,14 +1007,73 @@
     .project-logo{padding:22px 16px 2px}
     .project-logo img{height:202px}
   }
+
+  /* ===== language switcher (ar/en/fr/zh/de/tr) + LTR layout ===== */
+  .lang-wrap{position:relative;flex:none}
+  .lang-btn{
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;font:inherit;
+    font-weight:700;font-size:14.5px;color:var(--ivory);min-height:48px;
+    background:rgba(255,196,0,.06);border:1.5px solid var(--gold);border-radius:13px;
+    padding:0 16px;box-shadow:0 0 16px rgba(255,196,0,.22),inset 0 0 10px rgba(255,196,0,.12);
+    transition:background .15s,box-shadow .15s;
+  }
+  .lang-btn:hover{background:rgba(255,196,0,.14);box-shadow:var(--glow)}
+  .lang-btn svg{width:19px;height:19px;stroke:var(--gold-bright);fill:none;stroke-width:1.8;stroke-linecap:round;flex:none}
+  .lang-btn .chev{width:13px;height:13px;stroke-width:2.4;transition:transform .18s}
+  .lang-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .lang-code{display:none;letter-spacing:.08em}
+  .lang-menu{
+    position:absolute;top:calc(100% + 10px);inset-inline-end:0;z-index:60;
+    min-width:208px;padding:8px;display:none;
+    background:rgba(4,3,2,.98);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow),0 14px 34px rgba(255,196,0,.10);
+  }
+  .lang-menu.open{display:block}
+  .lang-menu button{
+    display:flex;align-items:center;gap:11px;width:100%;cursor:pointer;font:inherit;
+    font-weight:600;font-size:15.5px;color:var(--ivory-dim);text-align:start;
+    background:none;border:none;border-radius:12px;padding:11px 13px;min-height:46px;
+  }
+  .lang-menu button:hover{background:rgba(255,196,0,.10);color:#fff}
+  .lang-menu button .code{
+    flex:none;width:36px;text-align:center;font-size:11.5px;font-weight:800;letter-spacing:.08em;
+    color:var(--gold-bright);border:1px solid var(--line);border-radius:999px;padding:2px 0;
+  }
+  .lang-menu button .tick{margin-inline-start:auto;color:var(--gold-bright);font-weight:800;visibility:hidden}
+  .lang-menu button[aria-checked="true"]{color:#fff;background:rgba(255,196,0,.12)}
+  .lang-menu button[aria-checked="true"] .tick{visibility:visible}
+  #google_translate_element{display:none}
+  .goog-te-banner-frame,#goog-gt-tt,.goog-te-balloon-frame{display:none !important}
+  body{top:0 !important}
+  .goog-text-highlight{background:none !important;box-shadow:none !important}
+
+  /* translated (LTR) layout: same black-and-gold design, mirrored flow */
+  html[dir="ltr"] body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
+  html[dir="ltr"] h1,html[dir="ltr"] h2,html[dir="ltr"] h3{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
+  html[lang^="zh"] body,html[lang^="zh"] h1,html[lang^="zh"] h2,html[lang^="zh"] h3{
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+  html[dir="ltr"] .hero-name,html[dir="ltr"] .slogan,html[dir="ltr"] .tl-item .yr,
+  html[dir="ltr"] .spec .no,html[dir="ltr"] .spec h3 small,html[dir="ltr"] .service .no,
+  html[dir="ltr"] .lib-item .no,html[dir="ltr"] .channel .handle,
+  html[dir="ltr"] .field-detail h3 small{text-align:left}
+  html[dir="ltr"] .sec-head h2::after{background:linear-gradient(to right,var(--gold-pale),var(--gold),transparent)}
+  html[dir="ltr"] .contact h2::after{background:linear-gradient(to right,var(--gold-pale),var(--gold),transparent)}
+  html[dir="ltr"] .handle-badge{transform:translateX(-50%)}
+  @media (max-width:860px){
+    .bar{gap:10px}
+    .lang-btn{min-height:48px;padding:0 12px;gap:6px}
+    .lang-full{display:none}
+    .lang-code{display:inline}
+    .lang-menu{min-width:196px}
+    .lang-btn{box-shadow:none}
+  }
 </style>
 </head>
 <body>
 
 <header>
   <div class="bar">
-    <a class="brand" href="#home" aria-label="Eng Ahmed Elshenawy — الرئيسية">
-      <span class="mark"><img src="data:image/webp;base64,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" alt="" width="62" height="62" decoding="async" /></span>
+    <a class="brand notranslate" href="#home" aria-label="Eng Ahmed Elshenawy — الرئيسية" translate="no">
       <span class="name">Eng Ahmed <span class="gold-word">Elshenawy</span></span>
     </a>
     <nav id="mainNav" aria-label="أقسام الموقع">
@@ -1028,6 +1087,21 @@
       <a href="#channels">القنوات</a>
       <a href="https://wa.me/201120095355" target="_blank" rel="noopener">تواصل</a>
     </nav>
+    <div class="lang-wrap notranslate" translate="no">
+      <button class="lang-btn" id="langBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="لغة الموقع — Site language">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9Z"/></svg>
+        <span class="lang-full" id="langFull">العربية</span><span class="lang-code" id="langCode">AR</span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu" aria-label="Site language">
+        <button type="button" role="menuitemradio" aria-checked="true" data-lang="ar" data-label="العربية" data-code="AR"><span class="code">AR</span>العربية<span class="tick">✓</span></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-lang="en" data-label="English" data-code="EN"><span class="code">EN</span>English<span class="tick">✓</span></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-lang="fr" data-label="Français" data-code="FR"><span class="code">FR</span>Français<span class="tick">✓</span></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-lang="zh-CN" data-label="中文" data-code="中文"><span class="code">中文</span>中文<span class="tick">✓</span></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-lang="de" data-label="Deutsch" data-code="DE"><span class="code">DE</span>Deutsch<span class="tick">✓</span></button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-lang="tr" data-label="Türkçe" data-code="TR"><span class="code">TR</span>Türkçe<span class="tick">✓</span></button>
+      </div>
+    </div>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="فتح قائمة الأقسام" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -1586,7 +1660,7 @@
 <footer>
   <p class="latin">ELSHENAWY</p>
   <p><span class="handle">@mr_ash2030</span></p>
-  <p>Knowledge | Agriculture | Digital Innovation</p>
+  <p>صنع بواسطة المهندس أحمد</p>
 </footer>
 </div>
 
@@ -1883,6 +1957,115 @@
   }
   if('requestIdleCallback' in window)requestIdleCallback(initExtras,{timeout:1500});
   else window.addEventListener('load',function(){setTimeout(initExtras,60);});
+})();
+</script>
+
+<div id="google_translate_element" aria-hidden="true"></div>
+<script>
+(function(){
+  var btn=document.getElementById('langBtn'),menu=document.getElementById('langMenu'),
+      full=document.getElementById('langFull'),codeEl=document.getElementById('langCode'),
+      items=Array.prototype.slice.call(menu.querySelectorAll('button[data-lang]')),
+      toast=document.getElementById('toast'),toastTimer=null,
+      current='ar',engineState='idle',pending=null;
+  function showToast(msg){
+    toast.textContent=msg;toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){toast.classList.remove('show')},2600);
+  }
+  function closeMenu(){menu.classList.remove('open');btn.setAttribute('aria-expanded','false');}
+  btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    var open=menu.classList.toggle('open');
+    btn.setAttribute('aria-expanded',open?'true':'false');
+  });
+  document.addEventListener('click',function(e){
+    if(!menu.contains(e.target)&&e.target!==btn)closeMenu();
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape')closeMenu();
+  });
+  function markCurrent(item){
+    items.forEach(function(b){b.setAttribute('aria-checked',b===item?'true':'false')});
+    full.textContent=item.getAttribute('data-label');
+    codeEl.textContent=item.getAttribute('data-code');
+  }
+  function applyDirection(lang){
+    document.documentElement.lang=lang;
+    document.documentElement.dir=(lang==='ar')?'rtl':'ltr';
+  }
+  function driveCombo(lang,done){
+    var tries=0;
+    (function poll(){
+      var combo=document.querySelector('.goog-te-combo');
+      if(combo){
+        combo.value=lang;
+        combo.dispatchEvent(new Event('change',{bubbles:true}));
+        done(true);return;
+      }
+      if(++tries>90){done(false);return;}
+      setTimeout(poll,120);
+    })();
+  }
+  window.googleTranslateElementInit=function(){
+    new google.translate.TranslateElement({
+      pageLanguage:'ar',
+      includedLanguages:'ar,en,fr,zh-CN,de,tr',
+      autoDisplay:false
+    },'google_translate_element');
+    engineState='ready';
+    if(pending){var p=pending;pending=null;p();}
+  };
+  function loadEngine(done){
+    if(engineState==='ready'){done(true);return;}
+    pending=function(){done(true)};
+    if(engineState==='loading')return;
+    engineState='loading';
+    var sc=document.createElement('script');
+    sc.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+    sc.onerror=function(){
+      engineState='idle';pending=null;done(false);
+    };
+    document.body.appendChild(sc);
+    setTimeout(function(){
+      if(engineState==='loading'){engineState='idle';pending=null;done(false);}
+    },12000);
+  }
+  items.forEach(function(item){
+    item.addEventListener('click',function(){
+      var lang=item.getAttribute('data-lang');
+      closeMenu();
+      if(lang===current)return;
+      var previous=current;
+      current=lang;
+      markCurrent(item);
+      applyDirection(lang);
+      loadEngine(function(ok){
+        if(!ok){
+          current=previous;
+          var prevItem=items.filter(function(b){return b.getAttribute('data-lang')===previous})[0];
+          if(prevItem)markCurrent(prevItem);
+          applyDirection(previous);
+          showToast('تعذّر تحميل الترجمة، جرّب مرة أخرى');
+          return;
+        }
+        driveCombo(lang,function(driven){
+          if(!driven){showToast('تعذّر تحميل الترجمة، جرّب مرة أخرى');return;}
+          if(lang==='ar'){
+            /* if the widget keeps the translated text, reload into the Arabic original */
+            setTimeout(function(){
+              if(document.documentElement.classList.contains('translated-ltr')||
+                 document.documentElement.classList.contains('translated-rtl')){
+                document.cookie='googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
+                document.cookie='googtrans=/ar/ar;path=/';
+                location.reload();
+              }
+            },900);
+          }
+        });
+      });
+    });
+  });
 })();
 </script>
 </body>
