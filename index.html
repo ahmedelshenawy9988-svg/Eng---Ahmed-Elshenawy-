@@ -1755,7 +1755,7 @@
 
 <!-- the song plays on its own; no visible button. It is attached by JS
      right after first paint so its 2.4MB never delays the page. -->
-<audio id="siteSong" data-src="assets/song-aac.m4a" preload="none" loop></audio>
+<audio id="siteSong" data-src="assets/song.mp3" preload="auto" loop playsinline></audio>
 
 <script>
 (function(){
@@ -2334,33 +2334,10 @@
     beatVal+=(target-beatVal)*(target>beatVal?.55:.16);
     writeBeat();
   }
-  function setupBeat(){
-    if(reducedMotion||beatLive)return;
-    try{
-      var AC=window.AudioContext||window.webkitAudioContext;
-      if(!AC)return;
-      if(!actx)actx=new AC();
-      var resume=actx.resume();
-      var wire=function(){
-        if(beatLive||actx.state!=='running')return;
-        var source=actx.createMediaElementSource(audio);
-        analyser=actx.createAnalyser();
-        analyser.fftSize=256;
-        analyser.smoothingTimeConstant=.72;
-        freqData=new Uint8Array(analyser.frequencyBinCount);
-        source.connect(analyser);
-        analyser.connect(actx.destination);
-        beatLive=true;
-        document.body.classList.add('beat-live');
-        if(!audio.paused&&!beatRaf)beatRaf=requestAnimationFrame(beatLoop);
-      };
-      if(resume&&resume.then)resume.then(wire).catch(function(){});
-      else wire();
-    }catch(err){/* CSS pulse keeps going without the analyser */}
-  }
+  function setupBeat(){/* no WebAudio routing: it can silence playback on some phones; CSS pulse carries the glow */}
 
   function sync(){
-    var playing=!audio.paused&&!audio.ended;
+    var playing=!audio.paused&&!audio.ended&&!audio.muted;
     document.body.classList.toggle('song-on',playing);
     if(playing){
       document.removeEventListener('pointerdown',firstGesture,true);
@@ -2376,8 +2353,21 @@
   var songAttached=false,userGestured=false,playWanted=false;
   function tryPlay(){
     if(!audio.src){playWanted=true;attachSong();return;}
-    var p=audio.play();
-    if(p&&p.catch)p.catch(function(){sync();});
+    audio.volume=1;
+    if(userGestured){
+      audio.muted=false;
+      var p=audio.play();
+      if(p&&p.catch)p.catch(function(){sync();});
+    }else{
+      audio.muted=false;
+      var p2=audio.play();
+      if(p2&&p2.catch)p2.catch(function(){
+        /* autoplay with sound blocked: play muted so the first tap only has to unmute */
+        audio.muted=true;
+        var p3=audio.play();
+        if(p3&&p3.catch)p3.catch(function(){sync();});
+      });
+    }
   }
   function attachSong(){
     if(songAttached)return;songAttached=true;
@@ -2407,9 +2397,9 @@
     /* keep listening until the song is actually playing: the blob may
        still be decoding when the first tap happens */
     userGestured=true;
-    if(actx&&actx.state==='suspended')actx.resume();
-    setupBeat();
-    if(audio.paused)start();
+    audio.volume=1;
+    if(audio.muted){audio.muted=false;try{audio.currentTime=0;}catch(e){}}
+    start();
   }
   document.addEventListener('pointerdown',firstGesture,true);
   document.addEventListener('touchend',firstGesture,true);
