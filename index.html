@@ -2340,10 +2340,7 @@
     var playing=!audio.paused&&!audio.ended&&!audio.muted;
     document.body.classList.toggle('song-on',playing);
     if(playing){
-      document.removeEventListener('pointerdown',firstGesture,true);
-      document.removeEventListener('touchend',firstGesture,true);
-      document.removeEventListener('click',firstGesture,true);
-      document.removeEventListener('keydown',firstGesture,true);
+      stopGestureListeners();
       setupBeat();
       if(beatLive&&!beatRaf)beatRaf=requestAnimationFrame(beatLoop);
     }else{
@@ -2393,18 +2390,35 @@
      priority once the page has loaded (or after a short cap on slow
      connections) and streams in progressively, so the first screen
      always wins the bandwidth and the song never holds up the page. */
+  var retryTimer=0,retryCount=0;
+  function retryUntilPlaying(){
+    if(retryTimer||!audio.paused&&!audio.muted)return;
+    retryTimer=setInterval(function(){
+      if(!audio.paused&&!audio.muted){clearInterval(retryTimer);retryTimer=0;return;}
+      if(++retryCount>80){clearInterval(retryTimer);retryTimer=0;return;}
+      if(audio.src)tryPlay();
+    },500);
+  }
   function firstGesture(e){
-    /* keep listening until the song is actually playing: the blob may
-       still be decoding when the first tap happens */
+    /* start on the first movement of the site: scroll, touch-drag,
+       press or click. Keep listening (and retrying while the song
+       blob is still decoding) until it is actually playing. */
     userGestured=true;
     audio.volume=1;
-    if(audio.muted){audio.muted=false;try{audio.currentTime=0;}catch(e){}}
+    if(audio.muted)audio.muted=false;
     start();
+    retryUntilPlaying();
   }
-  document.addEventListener('pointerdown',firstGesture,true);
-  document.addEventListener('touchend',firstGesture,true);
-  document.addEventListener('click',firstGesture,true);
-  document.addEventListener('keydown',firstGesture,true);
+  var gestureEvents=['pointerdown','touchstart','touchmove','touchend','click','keydown','wheel'];
+  function stopGestureListeners(){
+    gestureEvents.forEach(function(ev){document.removeEventListener(ev,firstGesture,true);});
+    window.removeEventListener('scroll',firstGesture,true);
+    if(retryTimer){clearInterval(retryTimer);retryTimer=0;}
+  }
+  gestureEvents.forEach(function(ev){
+    document.addEventListener(ev,firstGesture,{capture:true,passive:true});
+  });
+  window.addEventListener('scroll',firstGesture,{capture:true,passive:true});
   /* decode the song in the background right away (parallel parts) so
      autoplay / the first tap can start it without waiting */
   attachSong();
