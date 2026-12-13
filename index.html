@@ -1755,7 +1755,7 @@
 
 <!-- the song plays on its own; no visible button. It is attached by JS
      right after first paint so its 2.4MB never delays the page. -->
-<audio id="siteSong" data-src="assets/song.mp3" preload="auto" loop playsinline></audio>
+<audio id="siteSong" src="assets/song.wav" preload="metadata" loop playsinline></audio>
 
 <script>
 (function(){
@@ -2366,18 +2366,7 @@
       });
     }
   }
-  function attachSong(){
-    if(songAttached)return;songAttached=true;
-    var src=audio.getAttribute('data-src');
-    if(window.__assetUrl){
-      window.__assetUrl(src).then(function(u){
-        audio.src=u;audio.load();
-        if(playWanted||userGestured)tryPlay();
-      }).catch(function(){songAttached=false;});
-      return;
-    }
-    audio.src=src;
-  }
+  function attachSong(){songAttached=true;}
   function start(){playWanted=true;attachSong();if(audio.src)tryPlay();}
   audio.addEventListener('playing',sync);
   audio.addEventListener('pause',sync);
@@ -2419,22 +2408,7 @@
     document.addEventListener(ev,firstGesture,{capture:true,passive:true});
   });
   window.addEventListener('scroll',firstGesture,{capture:true,passive:true});
-  /* decode the song in the background right away (parallel parts) so
-     autoplay / the first tap can start it without waiting */
-  attachSong();
   sync();
-  var songScheduled=false;
-  function scheduleSong(){
-    if(songScheduled)return;songScheduled=true;
-    if(audio.paused)start();
-  }
-  /* start as soon as the page itself has loaded; on a slow connection
-     the cap keeps the song from waiting on every last image */
-  var songTimer=setTimeout(scheduleSong,1600);
-  if(document.readyState==='complete'){clearTimeout(songTimer);setTimeout(scheduleSong,150);}
-  else window.addEventListener('load',function(){
-    clearTimeout(songTimer);setTimeout(scheduleSong,150);
-  });
 })();
 </script>
 </body>
